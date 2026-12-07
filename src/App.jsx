@@ -412,10 +412,11 @@ function Buku({ me, D, load, staff }) {
 }
 
 function Lap({ D, pl, paid, stat, nc }) {
-  const [t, setT] = useState('1'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [k, setK] = useState(pl[0].k)
+  const [t, setT] = useState('1'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [k, setK] = useState(pl[0].k), [sid, setSid] = useState('')
+  const sidE = sid || D.students[0]?.id
   const L = D.ledger.filter(x => (!from || x.entry_date >= from) && (!to || x.entry_date <= to))
   const inn = a => sum(a.filter(x => x.entry_type === 'masuk'), x => x.amount), out = a => sum(a.filter(x => x.entry_type === 'keluar'), x => x.amount)
-  const titles = { 1: 'Pembayaran kas per siswa', 2: 'Siswa belum membayar', 3: 'Laporan pemasukan', 4: 'Laporan pengeluaran', 5: 'Saldo akhir', 6: 'Rekapitulasi bulanan' }
+  const titles = { 1: 'Pembayaran kas per siswa', 2: 'Siswa belum membayar', 3: 'Laporan pemasukan', 4: 'Laporan pengeluaran', 5: 'Saldo akhir', 6: 'Rekapitulasi bulanan', 7: 'Rekap per nama' }
   const due = pl.filter(p => !nc(p.k)), dueKeys = new Set(due.map(p => p.k)), skipped = pl.length - due.length
   const pstart = Object.fromEntries(D.periods.map(p => [p.id, p.starts_on]))
   const arrears = s => Math.max(0, due.length * D.set.amount - sum(D.pay.filter(x => x.student_id === s.id && !x.voided_at && dueKeys.has(pstart[x.period_id])), x => x.amount))
@@ -427,15 +428,30 @@ function Lap({ D, pl, paid, stat, nc }) {
   else if (t === '2') d = { h: ['Siswa', 'Dibayar', 'Kekurangan', 'Status'], r: D.students.filter(s => s.active && !['Lunas', 'Libur'].includes(stat(s.id, k))).map(s => [s.full_name, rp(paid(s.id, k)), rp(D.set.amount - paid(s.id, k)), SL[stat(s.id, k)]]) }
   else if (t === '3' || t === '4') { const y = t === '3' ? 'masuk' : 'keluar', x = L.filter(e => e.entry_type === y); d = { h: ['Tanggal', 'Keterangan', 'Kategori', 'Nominal'], r: [...x.map(e => [tgl(e.entry_date), e.description, e.category, rp(e.amount)]), ['', '', 'TOTAL', rp(sum(x, e => e.amount))]] } }
   else if (t === '5') { const a = D.ledger.filter(x => !to || x.entry_date <= to); d = { h: ['Keterangan', 'Nominal'], r: [['Total pemasukan', rp(inn(a))], ['Total pengeluaran', rp(out(a))], ['Saldo akhir', rp(inn(a) - out(a))]] } }
+  else if (t === '7') {
+    const st = D.students.find(x => x.id === sidE), mk = {}
+    pl.slice().reverse().forEach(p => { const m = p.k.slice(0, 7); (mk[m] = mk[m] || []).push(p) })
+    const mine = D.pay.filter(x => st && x.student_id === st.id && !x.voided_at)
+    let tDue = 0, tPaid = 0
+    const r = Object.entries(mk).map(([m, ps]) => {
+      const ok = ps.filter(p => !nc(p.k)), keys = new Set(ok.map(p => p.k))
+      const due = ok.length * D.set.amount, pd = sum(mine.filter(x => keys.has(pstart[x.period_id])), x => x.amount)
+      tDue += due; tPaid += pd
+      const stt = due === 0 ? 'Libur' : pd >= due ? 'Lunas' : pd > 0 ? 'Sebagian' : 'Belum'
+      return [BLN[+m.slice(5) - 1] + ' ' + m.slice(0, 4), ok.length + (ps.length > ok.length ? ` (+${ps.length - ok.length} tidak dipungut)` : ''), rp(due), rp(pd), rp(Math.max(0, due - pd)), SL[stt]]
+    })
+    d = { h: ['Bulan', 'Periode dipungut', 'Kewajiban', 'Dibayar', 'Kurang', 'Keterangan'], r: [...r, ['TOTAL', '', rp(tDue), rp(tPaid), rp(Math.max(0, tDue - tPaid)), '']] }
+  }
   else { const ms = [...new Set(L.map(e => e.entry_date.slice(0, 7)))].sort(); d = { h: ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih'], r: ms.map(m => { const x = L.filter(e => e.entry_date.startsWith(m)); return [BLN[+m.slice(5) - 1] + ' ' + m.slice(0, 4), rp(inn(x)), rp(out(x)), rp(inn(x) - out(x))] }) } }
   const exp = fmt => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([d.h, ...d.r]), 'Laporan'); XLSX.writeFile(wb, `laporan-kasku.${fmt}`, { bookType: fmt }) }
   return (<>
     <h1>Laporan</h1><p className="sub">Filter berdasarkan periode, lalu cetak atau ekspor.</p>
     <div className="row"><select value={t} onChange={e => setT(e.target.value)}>{Object.entries(titles).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
       {t === '2' ? <select value={k} onChange={e => setK(e.target.value)}>{pl.map(p => <option key={p.k} value={p.k}>{p.l}</option>)}</select>
+        : t === '7' ? <select value={sidE} onChange={e => setSid(e.target.value)}>{D.students.map(s => <option key={s.id} value={s.id}>{s.seq_no ? s.seq_no + '. ' : ''}{s.full_name}</option>)}</select>
         : <><input type="date" value={from} onChange={e => setFrom(e.target.value)} /><input type="date" value={to} onChange={e => setTo(e.target.value)} /></>}
       <span className="sp" /><button className="b g" onClick={() => window.print()}>Cetak / PDF</button><button className="b g" onClick={() => exp('csv')}>CSV</button><button className="b" onClick={() => exp('xlsx')}>Excel</button></div>
-    <div className="card"><h2>{titles[t]} — Kelas {D.cls?.name}, TA {D.set.school_year}</h2><T h={d.h} r={d.r} />{t === '1' && <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Sisa tunggakan dihitung dari {due.length} periode berjalan ({rp(D.set.amount)} per periode){skipped ? `, tidak termasuk ${skipped} periode yang ditandai tidak dipungut` : ''}. Siswa nonaktif tidak dihitung.</p>}</div>
+    <div className="card"><h2>{titles[t]}{t === '7' ? ' ' + (D.students.find(x => x.id === sidE)?.full_name || '') : ''} — Kelas {D.cls?.name}, TA {D.set.school_year}</h2><T h={d.h} r={d.r} />{t === '7' && <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Periode dikelompokkan menurut bulan tanggal awalnya (minggu yang melewati pergantian bulan masuk ke bulan awal). Periode yang ditandai tidak dipungut tidak dihitung. Total tunggakan = total kewajiban dikurangi total dibayar sampai periode berjalan.</p>}{t === '1' && <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Sisa tunggakan dihitung dari {due.length} periode berjalan ({rp(D.set.amount)} per periode){skipped ? `, tidak termasuk ${skipped} periode yang ditandai tidak dipungut` : ''}. Siswa nonaktif tidak dihitung.</p>}</div>
   </>)
 }
 
