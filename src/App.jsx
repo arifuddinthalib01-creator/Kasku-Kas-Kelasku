@@ -276,11 +276,11 @@ function Grid({ D, me, load, per, pl, paid, days, daily, cp, periodId }) {
     <div className="card">
       <div className="row"><h2 className="sp" style={{ margin: 0 }}>Pembayaran harian · {tgl(days[0])} – {tgl(days[4])}</h2>
         {dirty && <><button className="b" disabled={busy} onClick={save}>Simpan {adds.length + rem.length} perubahan</button><button className="b g" disabled={busy} onClick={() => setSel(null)}>Batal</button></>}</div>
-      <p className="sub" style={{ fontSize: 13 }}>Centang hari siswa membayar ({rp(daily)} per hari). Kotak di judul kolom menandai semua siswa pada hari itu, kotak "Semua" menandai satu minggu penuh untuk siswa tersebut. Jangan lupa klik Simpan.</p>
+      <p className="sub" style={{ fontSize: 13 }}>Centang hari siswa membayar ({rp(daily)} per hari). Kotak di judul kolom menandai semua siswa pada hari itu, kotak "Semua" di baris menandai satu minggu penuh untuk siswa tersebut, dan kotak "Semua" di judul kolom menandai seluruh siswa untuk seluruh minggu. Jangan lupa klik Simpan.</p>
       <div className="tw"><table>
         <thead><tr><th>No</th><th>Nama</th>
           {days.map((d, i) => <th key={d} style={{ textAlign: 'center' }}>{HARI[i]}<br />{+d.slice(8)}<br /><input type="checkbox" style={CB} checked={act.length > 0 && act.every(s => cur.has(key(s, d)))} onChange={() => flip(act.map(s => key(s, d)))} /></th>)}
-          <th style={{ textAlign: 'center' }}>Semua</th><th>Lainnya</th><th>Keterangan</th></tr></thead>
+          <th style={{ textAlign: 'center' }}>Semua<br />Minggu<br /><input type="checkbox" style={CB} checked={act.length > 0 && act.every(s => days.every(d => cur.has(key(s, d))))} onChange={() => flip(act.flatMap(s => days.map(d => key(s, d))))} /></th><th>Lainnya</th><th>Keterangan</th></tr></thead>
         <tbody>{rows.map((r, i) => <tr key={r.s.id}><td>{i + 1}</td><td>{r.s.full_name}</td>
           {days.map(d => <td key={d} style={{ textAlign: 'center' }}><input type="checkbox" style={CB} checked={cur.has(key(r.s, d))} onChange={() => flip([key(r.s, d)])} /></td>)}
           <td style={{ textAlign: 'center' }}><input type="checkbox" style={CB} checked={r.n === days.length} onChange={() => flip(days.map(d => key(r.s, d)))} /></td>
