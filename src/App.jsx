@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { sb } from './supabase'
- 
+
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']
 const RL = { admin: 'Wali Kelas', bendahara: 'Bendahara', siswa: 'Siswa' }
 const SL = { Lunas: 'Lunas', Sebagian: 'Bayar Sebagian', Belum: 'Belum Bayar', Libur: 'Tidak Dipungut' }
@@ -10,7 +10,7 @@ const p2 = n => String(n).padStart(2, '0')
 const fd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 const tgl = s => { const [y, m, d] = s.split('-'); return `${+d} ${BLN[m - 1]} ${y}` }
 const sum = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0)
- 
+
 function makePeriods(freq, sy) {
   const now = new Date(), o = []
   let y = parseInt(sy) || now.getFullYear()
@@ -29,7 +29,7 @@ function makePeriods(freq, sy) {
   }
   return o.reverse()
 }
- 
+
 const Footer = () => <p style={{ textAlign: 'center', color: 'var(--mu)', fontSize: 12, margin: '28px 0 0' }}>© {new Date().getFullYear()} Kasku – Kas Kelasku · Dikembangkan oleh Arifuddin Thalib, S.Pd.</p>
 const T = ({ h, r }) => (
   <div className="tw"><table>
@@ -39,7 +39,7 @@ const T = ({ h, r }) => (
   </table></div>
 )
 const Tag = ({ s }) => <span className={'tag ' + s} style={s === 'Libur' ? { background: 'var(--bd)', color: 'var(--mu)' } : undefined}>{SL[s] || s}</span>
- 
+
 function Modal({ title, fields, onSave, onClose }) {
   const [v, setV] = useState(() => Object.fromEntries(fields.map(f => [f.k, f.def ?? ''])))
   const [e, setE] = useState(''), [busy, setBusy] = useState(false)
@@ -57,7 +57,7 @@ function Modal({ title, fields, onSave, onClose }) {
     </div></div>
   )
 }
- 
+
 function Login() {
   const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [reg, setReg] = useState(false), [msg, setMsg] = useState('')
   const go = async () => {
@@ -79,7 +79,7 @@ function Login() {
     </div><Footer /></div>
   )
 }
- 
+
 function NewClass({ ses, onDone }) {
   const t = new Date(), y = t.getMonth() >= 6 ? t.getFullYear() : t.getFullYear() - 1
   const [v, setV] = useState({ code: '', full_name: '', class_name: '', school_year: `${y}/${y + 1}`, amount: 5000, frequency: 'Mingguan' })
@@ -106,7 +106,7 @@ function NewClass({ ses, onDone }) {
     </div><Footer /></div>
   )
 }
- 
+
 export default function App() {
   const [ses, setSes] = useState(undefined), [me, setMe] = useState(null)
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function App() {
   if (me === false) return <NewClass ses={ses} onDone={() => { setMe(null); sb.from('profiles').select('*').eq('id', ses.user.id).maybeSingle().then(({ data }) => setMe(data || false)) }} />
   return <Main me={me} />
 }
- 
+
 function Main({ me }) {
   const [tab, setTab] = useState('dash'), [D, setD] = useState(null), [per, setPer] = useState(''), [err, setErr] = useState('')
   const staff = me.role !== 'siswa', admin = me.role === 'admin'
@@ -159,7 +159,7 @@ function Main({ me }) {
     </div>
   )
 }
- 
+
 function Dash({ D, staff, stat, per }) {
   const L = D.ledger, i = sum(L.filter(x => x.entry_type === 'masuk'), x => x.amount), o = sum(L.filter(x => x.entry_type === 'keluar'), x => x.amount)
   const act = D.students.filter(s => s.active), lunas = act.filter(s => stat(s.id, per) === 'Lunas').length
@@ -183,11 +183,11 @@ function Dash({ D, staff, stat, per }) {
     <div className="card"><h2>Transaksi terbaru</h2><Ledger rows={L.slice(0, 6)} /></div>
   </>)
 }
- 
+
 const Ledger = ({ rows }) => <T h={['Tanggal', 'Keterangan', 'Kategori', 'Jenis', 'Nominal']}
   r={rows.map(x => [tgl(x.entry_date), x.description, x.category, <span className={'tag ' + x.entry_type}>{x.entry_type}</span>,
     <b className={x.entry_type === 'masuk' ? 'in' : 'out'}>{x.entry_type === 'masuk' ? '+' : '-'}{rp(x.amount)}</b>])} />
- 
+
 function Siswa({ me, D, load }) {
   const [q, setQ] = useState(''), [m, setM] = useState(null)
   const L = D.students.filter(s => (s.full_name + (s.nis || '')).toLowerCase().includes(q.toLowerCase()))
@@ -241,7 +241,55 @@ function Siswa({ me, D, load }) {
     {m && <Modal title={m.title} fields={m.fields} onSave={m.save} onClose={() => setM(null)} />}
   </>)
 }
- 
+
+const CB = { width: 20, height: 20, padding: 0, margin: 0, cursor: 'pointer', accentColor: 'var(--pr)' }
+const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum']
+
+function Grid({ D, me, load, per, pl, paid, days, daily, cp, periodId }) {
+  const act = D.students.filter(s => s.active)
+  const existing = {}
+  D.pay.forEach(x => { if (!x.voided_at && cp && x.period_id === cp.id && x.amount === daily && days.includes(x.paid_on)) existing[x.student_id + '|' + x.paid_on] = x })
+  const [sel, setSel] = useState(null), [busy, setBusy] = useState(false)
+  useEffect(() => { setSel(null) }, [per, D.pay])
+  const cur = sel || new Set(Object.keys(existing))
+  const adds = [...cur].filter(k => !existing[k]), rem = Object.keys(existing).filter(k => !cur.has(k))
+  const dirty = adds.length + rem.length > 0
+  const key = (s, d) => s.id + '|' + d
+  const flip = keys => { const on = keys.every(k => cur.has(k)), n = new Set(cur); keys.forEach(k => on ? n.delete(k) : n.add(k)); setSel(n) }
+  const rows = act.map(s => {
+    const n = days.filter(d => cur.has(key(s, d))).length, saved = days.filter(d => existing[key(s, d)]).length
+    const other = Math.max(0, paid(s.id, per) - saved * daily), total = other + n * daily
+    return { s, n, other, st: total >= D.set.amount ? 'Lunas' : total > 0 ? 'Sebagian' : 'Belum' }
+  })
+  const save = async () => {
+    setBusy(true)
+    const { data: p, error } = await periodId(pl.find(x => x.k === per))
+    if (error) { setBusy(false); return alert(error.message) }
+    const ins = adds.map(k => { const [sid, d] = k.split('|'); return { class_id: me.class_id, student_id: sid, period_id: p.id, paid_on: d, amount: daily } })
+    let err
+    if (ins.length) ({ error: err } = await sb.from('payments').insert(ins))
+    if (!err && rem.length) ({ error: err } = await sb.from('payments').update({ voided_at: new Date().toISOString(), void_reason: 'Diubah lewat tabel harian' }).in('id', rem.map(k => existing[k].id)))
+    setBusy(false)
+    err ? alert(err.message) : load()
+  }
+  return (
+    <div className="card">
+      <div className="row"><h2 className="sp" style={{ margin: 0 }}>Pembayaran harian · {tgl(days[0])} – {tgl(days[4])}</h2>
+        {dirty && <><button className="b" disabled={busy} onClick={save}>Simpan {adds.length + rem.length} perubahan</button><button className="b g" disabled={busy} onClick={() => setSel(null)}>Batal</button></>}</div>
+      <p className="sub" style={{ fontSize: 13 }}>Centang hari siswa membayar ({rp(daily)} per hari). Kotak di judul kolom menandai semua siswa pada hari itu, kotak "Semua" menandai satu minggu penuh untuk siswa tersebut. Jangan lupa klik Simpan.</p>
+      <div className="tw"><table>
+        <thead><tr><th>No</th><th>Nama</th>
+          {days.map((d, i) => <th key={d} style={{ textAlign: 'center' }}>{HARI[i]}<br />{+d.slice(8)}<br /><input type="checkbox" style={CB} checked={act.length > 0 && act.every(s => cur.has(key(s, d)))} onChange={() => flip(act.map(s => key(s, d)))} /></th>)}
+          <th style={{ textAlign: 'center' }}>Semua</th><th>Lainnya</th><th>Keterangan</th></tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={r.s.id}><td>{i + 1}</td><td>{r.s.full_name}</td>
+          {days.map(d => <td key={d} style={{ textAlign: 'center' }}><input type="checkbox" style={CB} checked={cur.has(key(r.s, d))} onChange={() => flip([key(r.s, d)])} /></td>)}
+          <td style={{ textAlign: 'center' }}><input type="checkbox" style={CB} checked={r.n === days.length} onChange={() => flip(days.map(d => key(r.s, d)))} /></td>
+          <td>{r.other > 0 ? rp(r.other) : ''}</td><td><Tag s={r.st} /></td></tr>)}</tbody></table></div>
+      <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Lunas {rows.filter(r => r.st === 'Lunas').length} · Sebagian {rows.filter(r => r.st === 'Sebagian').length} · Belum {rows.filter(r => r.st === 'Belum').length}. Kolom "Lainnya" menampilkan pembayaran dengan nominal selain {rp(daily)} per hari.</p>
+    </div>
+  )
+}
+
 function usePaged(list, init = 20) {
   const [pg, setPg] = useState(0), [size, setSize] = useState(init)
   const pages = Math.max(1, Math.ceil(list.length / size)), cur = Math.min(pg, pages - 1)
@@ -254,13 +302,16 @@ function usePaged(list, init = 20) {
     </div>)
   return [list.slice(cur * size, cur * size + size), bar]
 }
- 
+
 function Bayar({ me, D, load, pl, per, setPer, paid, stat, nc }) {
   const [m, setM] = useState(false)
   const name = id => D.students.find(s => s.id === id)?.full_name || '(dihapus)'
   const pdate = id => D.periods.find(p => p.id === id)?.starts_on
   const libur = nc(per)
   const [pay, payBar] = usePaged(D.pay)
+  const cp = D.periods.find(p => p.starts_on === per)
+  const daily = D.set.amount / 5, gridOk = D.set.frequency === 'Mingguan' && D.set.amount > 0 && D.set.amount % 5 === 0
+  const days = [...Array(5)].map((_, i) => { const d = new Date(per + 'T00:00:00'); d.setDate(d.getDate() + i); return fd(d) })
   const periodId = async (pr, flag) => {
     const row = { class_id: me.class_id, label: pr.l, starts_on: pr.k, ends_on: pr.end }
     if (flag !== undefined) row.no_collection = flag
@@ -287,10 +338,16 @@ function Bayar({ me, D, load, pl, per, setPer, paid, stat, nc }) {
     const pr = pl.find(p => p.k === per)
     const todo = D.students.filter(s => s.active && D.set.amount - paid(s.id, per) > 0)
     if (!todo.length) return alert('Semua siswa aktif sudah lunas pada periode ini.')
-    if (!confirm(`Tandai ${todo.length} siswa LUNAS untuk ${pr.l}?\nNominal sesuai kekurangan masing-masing dan tanggal bayar dicatat ${tgl(pr.k)}.`)) return
+    if (!confirm(`Tandai ${todo.length} siswa LUNAS untuk ${pr.l}?\nNominal sesuai kekurangan masing-masing, dicatat pada tanggal-tanggal dalam periode ini.`)) return
     const { data: p, error } = await periodId(pr)
     if (error) return alert(error.message)
-    const rows = todo.map(s => ({ class_id: me.class_id, student_id: s.id, period_id: p.id, paid_on: pr.k, amount: D.set.amount - paid(s.id, per) }))
+    const rows = []
+    todo.forEach(s => {
+      const r = D.set.amount - paid(s.id, per), base = { class_id: me.class_id, student_id: s.id, period_id: p.id }
+      const free = gridOk ? days.filter(d => !D.pay.some(x => !x.voided_at && cp && x.period_id === cp.id && x.student_id === s.id && x.paid_on === d && x.amount === daily)) : []
+      if (gridOk && r % daily === 0 && free.length >= r / daily) free.slice(0, r / daily).forEach(d => rows.push({ ...base, paid_on: d, amount: daily }))
+      else rows.push({ ...base, paid_on: pr.k, amount: r })
+    })
     const r = await sb.from('payments').insert(rows)
     r.error ? alert(r.error.code === '23505' ? 'Sebagian pembayaran identik sudah tercatat.' : r.error.message) : load()
   }
@@ -310,8 +367,10 @@ function Bayar({ me, D, load, pl, per, setPer, paid, stat, nc }) {
       <button className="b g" disabled={libur} onClick={markAll}>Tandai Semua Lunas</button>
       <button className="b" disabled={libur} onClick={() => setM(true)}>+ Catat Pembayaran</button></div>
     {libur && <div className="card" style={{ background: 'var(--wab)' }}>Periode ini ditandai <b>tidak dipungut iuran kas</b> dan tidak dihitung dalam sisa tunggakan.</div>}
+    {gridOk && !libur ? <Grid D={D} me={me} load={load} per={per} pl={pl} paid={paid} days={days} daily={daily} cp={cp} periodId={periodId} /> : (
     <div className="card"><h2>Status per siswa</h2><T h={['Siswa', 'Dibayar', 'Kurang', 'Status']}
       r={D.students.filter(s => s.active).map(s => [s.full_name, rp(paid(s.id, per)), libur ? '-' : rp(Math.max(0, D.set.amount - paid(s.id, per))), <Tag s={stat(s.id, per)} />])} /></div>
+    )}
     <div className="card"><h2>Riwayat pembayaran</h2><T h={['Tanggal', 'Siswa', 'Periode', 'Nominal', '']}
       r={pay.map(p => [<span className={p.voided_at ? 'void' : ''}>{tgl(p.paid_on)}</span>, name(p.student_id), pdate(p.period_id) ? tgl(pdate(p.period_id)) : '-', rp(p.amount),
         p.voided_at ? 'Dibatalkan' : <button className="b d s" onClick={() => vp(p)}>Batalkan</button>])} />{payBar}</div>
@@ -321,7 +380,7 @@ function Bayar({ me, D, load, pl, per, setPer, paid, stat, nc }) {
       { k: 'amount', label: 'Nominal (Rp)', type: 'number', def: D.set.amount }]} />}
   </>)
 }
- 
+
 function Buku({ me, D, load, staff }) {
   const [f, setF] = useState('semua'), [m, setM] = useState(null)
   const [led, ledBar] = usePaged(D.ledger.filter(x => f === 'semua' || x.entry_type === f))
@@ -351,7 +410,7 @@ function Buku({ me, D, load, staff }) {
       { k: 'category', label: 'Kategori', def: cats[0], options: cats.map(c => [c, c]) }, { k: 'amount', label: 'Nominal (Rp)', type: 'number' }]} />}
   </>)
 }
- 
+
 function Lap({ D, pl, paid, stat, nc }) {
   const [t, setT] = useState('1'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [k, setK] = useState(pl[0].k)
   const L = D.ledger.filter(x => (!from || x.entry_date >= from) && (!to || x.entry_date <= to))
@@ -379,7 +438,7 @@ function Lap({ D, pl, paid, stat, nc }) {
     <div className="card"><h2>{titles[t]} — Kelas {D.cls?.name}, TA {D.set.school_year}</h2><T h={d.h} r={d.r} />{t === '1' && <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Sisa tunggakan dihitung dari {due.length} periode berjalan ({rp(D.set.amount)} per periode){skipped ? `, tidak termasuk ${skipped} periode yang ditandai tidak dipungut` : ''}. Siswa nonaktif tidak dihitung.</p>}</div>
   </>)
 }
- 
+
 function Saya({ D, pl, paid, stat }) {
   const s = D.students[0]
   if (!s) return <><h1>Status Saya</h1><p className="sub">Akun ini belum terhubung ke data siswa.</p></>
@@ -389,7 +448,7 @@ function Saya({ D, pl, paid, stat }) {
     <div className="card"><h2>Riwayat pembayaran saya</h2><T h={['Tanggal', 'Nominal']} r={D.pay.filter(x => !x.voided_at).map(x => [tgl(x.paid_on), rp(x.amount)])} /></div>
   </>)
 }
- 
+
 function Pengaturan({ me, D, load }) {
   const [inv, setInv] = useState([]), [pf, setPf] = useState([]), [au, setAu] = useState([]), [m, setM] = useState(null)
   const ref = useCallback(async () => {
@@ -432,4 +491,3 @@ function Pengaturan({ me, D, load }) {
     {m && <Modal title={m.title} fields={m.fields} onSave={m.save} onClose={() => setM(null)} />}
   </>)
 }
- 
