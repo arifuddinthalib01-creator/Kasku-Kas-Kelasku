@@ -30,6 +30,36 @@ function makePeriods(freq, sy) {
   return o.reverse()
 }
 
+
+const IC = {
+  home: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.8 0 4.5 1.6 4.5 4" /></>,
+  wallet: <><path d="M4 7a2 2 0 0 1 2-2h11v3" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><circle cx="16.5" cy="13.5" r="1.4" /></>,
+  book: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></>,
+  chart: <path d="M5 21V11M12 21V4M19 21v-7" />,
+  gear: <><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="6.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7.5 12 13l8.5-5.5" /></>,
+  lock: <><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  eye: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeoff: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M3 3l18 18" /></>,
+  login: <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />,
+  out: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
+  coins: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></>,
+  share: <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l5 4-5 4M20 12H9" />,
+  cal: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  calcheck: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4" /></>,
+  alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+  up: <path d="M12 19V5M6 11l6-6 6 6" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  doc: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7" /></>,
+}
+const Ic = ({ n, size = 22, fill, sw = 2 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill || 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC[n]}</svg>
+)
+
 const Footer = () => <p style={{ textAlign: 'center', color: 'var(--mu)', fontSize: 12, margin: '28px 0 0' }}>© {new Date().getFullYear()} Kasku – Kas Kelasku · Dikembangkan oleh Arifuddin Thalib, S.Pd.</p>
 const T = ({ h, r }) => (
   <div className="tw"><table>
@@ -60,23 +90,35 @@ function Modal({ title, fields, onSave, onClose }) {
 
 function Login() {
   const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [reg, setReg] = useState(false), [msg, setMsg] = useState('')
+  const [show, setShow] = useState(false), [busy, setBusy] = useState(false)
   const go = async () => {
-    setMsg('')
+    setMsg(''); setBusy(true)
     const { error, data } = reg ? await sb.auth.signUp({ email, password: pw }) : await sb.auth.signInWithPassword({ email, password: pw })
+    setBusy(false)
     if (error) setMsg(error.message === 'Invalid login credentials' ? 'Email atau kata sandi salah.' : error.message)
     else if (reg && !data.session) setMsg('Akun dibuat. Cek email Anda untuk konfirmasi, lalu masuk.')
   }
   return (
-    <div className="login"><div className="card">
-      <img src="/logo.png" alt="Kasku - Kas Kelasku" />
-      <h2 style={{ textAlign: 'center' }}>{reg ? 'Daftar akun' : 'Masuk'}</h2>
-      <label>Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} />
-      <label>Kata sandi (min. 6 karakter)</label><input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} />
-      <p className="out">{msg}</p>
-      <button className="b" style={{ width: '100%' }} onClick={go}>{reg ? 'Daftar' : 'Masuk'}</button>
-      <p className="sub" style={{ marginTop: 12, fontSize: 13 }}>{reg ? 'Wali Kelas baru: daftar lalu buat kelas Anda. Bendahara dan siswa: gunakan email yang diundang. ' : 'Belum punya akun? '}
-        <a href="#" onClick={e => { e.preventDefault(); setReg(!reg); setMsg('') }}>{reg ? 'Kembali ke masuk' : 'Daftar'}</a></p>
-    </div><Footer /></div>
+    <div className="lg">
+      <div className="lg-art" role="img" aria-label="Kasku - Kas Kelasku" />
+      <div className="lg-form"><div className="lg-card">
+        <svg className="spk" viewBox="0 0 50 40" aria-hidden="true"><g stroke="#ffc21a" strokeWidth="6" strokeLinecap="round"><path d="M6 8l5 10" /><path d="M24 4l-1 12" /><path d="M42 12l-10 8" /></g></svg>
+        <h1>{reg ? 'Daftar' : 'Masuk'}</h1>
+        <p className="lg-sub">{reg ? 'Buat akun untuk melanjutkan' : 'Silakan login untuk melanjutkan'}</p>
+        <div className="uline" />
+        <label className="fld"><span className="fi"><Ic n="mail" size={28} /></span><span className="fb"><small>Email</small>
+          <input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></span></label>
+        <label className="fld"><span className="fi"><Ic n="lock" size={28} /></span><span className="fb"><small>Kata sandi (min. 6 karakter)</small>
+          <input type={show ? 'text' : 'password'} autoComplete={reg ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} /></span>
+          <button type="button" className="eye" onClick={() => setShow(!show)} aria-label="Tampilkan kata sandi"><Ic n={show ? 'eye' : 'eyeoff'} size={26} /></button></label>
+        <p className="out" style={{ margin: '0 0 8px', minHeight: 4 }}>{msg}</p>
+        <button className="btn-main" disabled={busy} onClick={go}><Ic n="login" size={28} />{busy ? 'Memproses…' : reg ? 'Daftar' : 'Masuk'}</button>
+        <div className="or"><span>atau</span></div>
+        <button className="btn-alt" onClick={() => { setReg(!reg); setMsg('') }}>{reg ? 'Sudah punya akun? Masuk' : 'Daftar akun baru'}</button>
+        {reg && <p className="hint">Wali Kelas baru: daftar lalu buat kelas Anda. Bendahara dan siswa: gunakan email yang diundang.</p>}
+        <div className="copy"><Ic n="info" size={22} /><span>© {new Date().getFullYear()} Kasku – Kas Kelasku<br />Dikembangkan oleh Arifuddin Thalib, S.Pd.</span></div>
+      </div></div>
+    </div>
   )
 }
 
@@ -134,7 +176,7 @@ function Main({ me }) {
       page((a, b) => sb.from('transactions').select('*').order('tx_date', { ascending: false }).order('id').range(a, b)), q('periods'),
       page((a, b) => sb.rpc('class_ledger').order('entry_date', { ascending: false }).order('description').order('category').order('entry_type').order('amount').range(a, b)), q('classes').maybeSingle()])
     const bad = r.find(x => x.error); if (bad) return setErr(bad.error.message)
-    setD({ set: r[0].data, students: r[1].data, pay: r[2].data, tx: r[3].data, periods: r[4].data, ledger: r[5].data, cls: r[6].data })
+    setD({ at: new Date(), set: r[0].data, students: r[1].data, pay: r[2].data, tx: r[3].data, periods: r[4].data, ledger: r[5].data, cls: r[6].data })
   }, [])
   useEffect(() => { load() }, [load])
   if (err) return <div className="empty">Gagal memuat data: {err}</div>
@@ -145,48 +187,116 @@ function Main({ me }) {
   const paid = (sid, k) => sum(D.pay.filter(p => p.student_id === sid && !p.voided_at && pstart[p.period_id] === k), p => p.amount)
   const nc = k => D.periods.some(p => p.starts_on === k && p.no_collection)
   const stat = (sid, k) => { if (nc(k)) return 'Libur'; const v = paid(sid, k); return v >= D.set.amount ? 'Lunas' : v > 0 ? 'Sebagian' : 'Belum' }
-  const P = { me, D, load, pl, per: cur, setPer, paid, stat, nc, staff, admin }
-  const tabs = [['dash', 'Dashboard', 1], ['siswa', 'Data Siswa', admin], ['bayar', 'Pembayaran Kas', staff], ['buku', 'Buku Kas', 1],
-    ['lap', 'Laporan', staff], ['saya', 'Status Saya', !staff], ['set', 'Pengaturan', admin]].filter(t => t[2])
+  const P = { me, D, load, pl, per: cur, setPer, paid, stat, nc, staff, admin, go: setTab }
+  const tabs = [['dash', 'Dashboard', 1, 'home', 'Beranda'], ['siswa', 'Data Siswa', admin, 'users', 'Siswa'], ['bayar', 'Pembayaran Kas', staff, 'wallet', 'Kas'], ['buku', 'Buku Kas', 1, 'book', 'Buku'],
+    ['lap', 'Laporan', staff, 'chart', 'Laporan'], ['saya', 'Status Saya', !staff, 'user', 'Saya'], ['set', 'Pengaturan', admin, 'gear', 'Atur']].filter(t => t[2])
   const View = { dash: Dash, siswa: Siswa, bayar: Bayar, buku: Buku, lap: Lap, saya: Saya, set: Pengaturan }[tab]
+  const at = D.at, upd = `${at.getDate()} ${BLN[at.getMonth()]} ${at.getFullYear()}, ${p2(at.getHours())}:${p2(at.getMinutes())}`
   return (
     <div className="app">
-      <aside><img src="/logo.png" alt="Kasku" />
-        {tabs.map(t => <button key={t[0]} className={'nb ' + (tab === t[0] ? 'on' : '')} onClick={() => setTab(t[0])}>{t[1]}</button>)}
-        <div className="who">{me.full_name}<br />{RL[me.role]}</div>
-        <button className="nb" onClick={() => sb.auth.signOut()}>Keluar</button></aside>
-      <main><View {...P} /><Footer /></main>
+      <aside className="side">
+        <img className="head" src="/side-head.png" alt="Kasku - Kas Kelasku" />
+        <nav>{tabs.map(t => <button key={t[0]} className={'nb' + (tab === t[0] ? ' on' : '')} onClick={() => setTab(t[0])}><Ic n={t[3]} size={24} />{t[1]}</button>)}</nav>
+        <div className="school" />
+      </aside>
+      <main>
+        <div className="topbar">
+          <img className="mlogo" src="/logo.png" alt="Kasku" />
+          <div className="upd hm"><Ic n="cal" size={30} /><div><small>Update Terakhir:</small><br /><b>{upd}</b></div></div>
+          <Avatar me={me} />
+        </div>
+        <View {...P} />
+        <Footer />
+      </main>
+      <nav className="bnav">{tabs.map(t => <button key={t[0]} className={tab === t[0] ? 'on' : ''} onClick={() => setTab(t[0])}><Ic n={t[3]} size={22} />{t[4]}</button>)}</nav>
     </div>
   )
 }
 
-function Dash({ D, staff, stat, per }) {
+function Avatar({ me }) {
+  const [o, setO] = useState(false)
+  const ini = (me.full_name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')
+  return (
+    <div style={{ position: 'relative' }}>
+      <button className="avatar" onClick={() => setO(!o)} aria-label="Akun">{ini}<i className="dot" /></button>
+      {o && <><div className="shade" onClick={() => setO(false)} />
+        <div className="pop"><b>{me.full_name}</b><span style={{ color: 'var(--mu)', fontSize: 13 }}>{RL[me.role]}</span>
+          <button className="b d" style={{ marginTop: 10 }} onClick={() => sb.auth.signOut()}>Keluar</button></div></>}
+    </div>
+  )
+}
+
+function Chart({ m }) {
+  const W = typeof window !== 'undefined' && window.innerWidth < 600 ? 440 : 760, H = 290, L = 62, R = 18, T = 18, B = 50
+  const iw = W - L - R, ih = H - T - B, mx = Math.max(...m.flatMap(x => [x.i, x.o]), 1)
+  const p = Math.pow(10, Math.floor(Math.log10(mx))), f = mx / p, top = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p
+  const ticks = [0, 1, 2, 3, 4].map(i => top * i / 4), y = v => T + ih - v / top * ih
+  const gw = iw / m.length, bw = Math.min(36, gw * 0.27), cx = j => L + gw * (j + 0.5)
+  const fmt = v => v >= 1000 ? (v / 1000).toLocaleString('id-ID') + 'K' : String(v)
+  const pts = m.map((x, j) => [cx(j), y(x.i)])
+  const path = pts.map((q, j) => { if (!j) return `M${q[0]},${q[1]}`; const a = pts[j - 1], h = (a[0] + q[0]) / 2; return `C${h},${a[1]} ${h},${q[1]} ${q[0]},${q[1]}` }).join(' ')
+  const bar = (x, v, g) => <rect x={x} y={y(v)} width={bw} height={Math.max(0, T + ih - y(v))} rx={Math.min(7, bw / 2)} fill={`url(#${g})`} />
+  return (
+    <div className="chart"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Grafik pemasukan dan pengeluaran 6 bulan">
+      <defs>
+        <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3b8bff" /><stop offset="1" stopColor="#1456d8" /></linearGradient>
+        <linearGradient id="gO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffa43a" /><stop offset="1" stopColor="#f26a0a" /></linearGradient>
+      </defs>
+      {ticks.map((t, i) => <g key={i}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#e3edfb" /><text x={L - 10} y={y(t) + 4} textAnchor="end" fontSize="13" fill="#33445f" fontWeight="700">{fmt(t)}</text></g>)}
+      {m.map((x, j) => <g key={j}>{bar(cx(j) - bw - 2, x.i, 'gB')}{bar(cx(j) + 2, x.o, 'gO')}
+        <rect x={cx(j) - 27} y={H - B + 12} width="54" height="26" rx="13" fill="#eef3fb" /><text x={cx(j)} y={H - B + 30} textAnchor="middle" fontSize="13" fontWeight="700" fill="#33445f">{x.l}</text></g>)}
+      <path d={path} fill="none" stroke="#2f7bff" strokeWidth="2.5" />
+      {pts.map((q, j) => <circle key={j} cx={q[0]} cy={q[1]} r="5" fill="#fff" stroke="#2f7bff" strokeWidth="2.5" />)}
+    </svg></div>
+  )
+}
+
+const Clip = () => (
+  <svg className="clip" viewBox="0 0 130 170" aria-hidden="true">
+    <g stroke="#ffc21a" strokeWidth="5" strokeLinecap="round"><path d="M22 12l6 12" /><path d="M42 6l-1 14" /><path d="M58 14l-9 8" /></g>
+    <g transform="rotate(-8 50 90)"><rect x="10" y="34" width="80" height="112" rx="10" fill="#1e5fd6" /><rect x="18" y="44" width="64" height="96" rx="6" fill="#fff" /><rect x="36" y="24" width="28" height="16" rx="6" fill="#0a2a6e" />
+      <path d="M26 66l5 5 9-10M26 90l5 5 9-10M26 114l5 5 9-10" stroke="#16a34a" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M46 64h28M46 88h28M46 112h28" stroke="#9db8e6" strokeWidth="5" strokeLinecap="round" /></g>
+    {[154, 142, 130].map(cy => <g key={cy}><ellipse cx="94" cy={cy + 6} rx="30" ry="10" fill="#d98a00" /><rect x="64" y={cy} width="60" height="6" fill="#f5b400" /><ellipse cx="94" cy={cy} rx="30" ry="10" fill="#ffd23f" /></g>)}
+  </svg>
+)
+
+function Dash({ D, staff, stat, per, go }) {
   const L = D.ledger, i = sum(L.filter(x => x.entry_type === 'masuk'), x => x.amount), o = sum(L.filter(x => x.entry_type === 'keluar'), x => x.amount)
   const act = D.students.filter(s => s.active), lunas = act.filter(s => stat(s.id, per) === 'Lunas').length
+  const belum = act.filter(s => !['Lunas', 'Libur'].includes(stat(s.id, per))).length
   const m = [...Array(6)].map((_, j) => {
     const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - j)); const k = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`
     const x = L.filter(e => e.entry_date.startsWith(k)); return { l: BLN[d.getMonth()], i: sum(x.filter(e => e.entry_type === 'masuk'), e => e.amount), o: sum(x.filter(e => e.entry_type === 'keluar'), e => e.amount) }
   })
-  const mx = Math.max(1, ...m.flatMap(x => [x.i, x.o]))
+  const cards = [['blue', 'coins', 'Saldo Kas', rp(i - o), ''], ['green', 'wallet', 'Total Pemasukan', rp(i), 'ok'], ['red', 'share', 'Total Pengeluaran', rp(o), 'no'],
+    ...(staff ? [['purple', 'users', 'Jumlah Siswa', act.length, ''], ['orange', 'calcheck', 'Sudah Membayar', lunas, '', `Belum: ${belum}`]] : [])]
   return (<>
-    <h1>Dashboard</h1><p className="sub">Kelas {D.cls?.name} · TA {D.set.school_year} · Kas {D.set.frequency.toLowerCase()} {rp(D.set.amount)}</p>
-    <div className="grid">
-      <div className="card st"><span>Saldo kas</span><b>{rp(i - o)}</b></div>
-      <div className="card st"><span>Total pemasukan</span><b className="in">{rp(i)}</b></div>
-      <div className="card st"><span>Total pengeluaran</span><b className="out">{rp(o)}</b></div>
-      {staff && <><div className="card st"><span>Jumlah siswa</span><b>{act.length}</b></div>
-        <div className="card st"><span>Sudah membayar</span><b>{lunas}</b></div>
-        <div className="card st"><span>Belum membayar</span><b>{act.filter(s => !['Lunas', 'Libur'].includes(stat(s.id, per))).length}</b></div></>}
-    </div>
-    <div className="card"><h2>Pemasukan &amp; pengeluaran 6 bulan</h2>
-      <div className="bars">{m.map(x => <div key={x.l}><i style={{ height: x.i / mx * 110, background: 'var(--ok)' }} /><i style={{ height: x.o / mx * 110, background: 'var(--no)', marginLeft: 2 }} /><br />{x.l}</div>)}</div></div>
-    <div className="card"><h2>Transaksi terbaru</h2><Ledger rows={L.slice(0, 6)} /></div>
+    <div className="dh"><span className="dhi"><Ic n="chart" size={40} sw={3} /></span>
+      <div><h1>Dashboard</h1><p className="sub"><Ic n="cal" size={18} /><span>Kelas {D.cls?.name} • TA {D.set.school_year} • Kas {D.set.frequency.toLowerCase()} {rp(D.set.amount)}</span></p></div></div>
+    <div className="stats">{cards.map(c => <div key={c[2]} className={'sc ' + c[0]}><span className="bub"><Ic n={c[1]} size={28} /></span><div><small>{c[2]}</small><b className={c[4]}>{c[3]}</b>{c[5] && <small>{c[5]}</small>}</div></div>)}</div>
+    <div className="card cc"><div className="sec"><span className="tab"><Ic n="chart" size={24} sw={3} />Pemasukan &amp; Pengeluaran 6 Bulan</span>
+      <div className="legend"><span><i style={{ background: '#2f7bff' }} />Pemasukan</span><span><i style={{ background: '#ff8a1f' }} />Pengeluaran</span></div></div>
+      <Chart m={m} /></div>
+    <div className="card tx"><Clip /><div className="txb"><div className="sec"><span className="tab"><Ic n="doc" size={24} sw={2.4} />Transaksi Terbaru</span>
+      <button className="more" onClick={() => go('buku')}>Lihat Semua <Ic n="arrow" size={18} sw={3} /></button></div>
+      <Ledger rows={L.slice(0, 6)} /></div></div>
   </>)
 }
 
-const Ledger = ({ rows }) => <T h={['Tanggal', 'Keterangan', 'Kategori', 'Jenis', 'Nominal']}
-  r={rows.map(x => [tgl(x.entry_date), x.description, x.category, <span className={'tag ' + x.entry_type}>{x.entry_type}</span>,
-    <b className={x.entry_type === 'masuk' ? 'in' : 'out'}>{x.entry_type === 'masuk' ? '+' : '-'}{rp(x.amount)}</b>])} />
+const Cat = ({ c }) => <span className={'cat' + (c === 'Uang Kas' ? ' k' : '')}>{c === 'Uang Kas' ? <Ic n="wallet" size={15} /> : <Ic n="star" size={15} fill="currentColor" />}{c}</span>
+const Ledger = ({ rows }) => (<>
+  <div className="tw only-d"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Jenis</th><th className="r">Nominal</th></tr></thead>
+    <tbody>{rows.length ? rows.map((x, i) => <tr key={i}>
+      <td><span className="dt"><Ic n="cal" size={17} />{tgl(x.entry_date)}</span></td><td>{x.description}</td><td><Cat c={x.category} /></td>
+      <td><span className={'jp ' + x.entry_type}><Ic n="up" size={14} sw={3} />{x.entry_type}</span></td>
+      <td className="r"><b className={x.entry_type === 'masuk' ? 'in' : 'out'}>{x.entry_type === 'masuk' ? '+' : '-'}{rp(x.amount)}</b></td></tr>)
+      : <tr><td colSpan={5} className="empty">Belum ada transaksi.</td></tr>}</tbody></table></div>
+  <div className="only-m">{rows.length ? rows.map((x, i) => <div className="mi" key={i}>
+    <span className={'mic ' + x.entry_type}><Ic n={x.category === 'Uang Kas' ? 'wallet' : 'up'} size={20} /></span>
+    <div className="mt"><b>{x.description}</b><small>{tgl(x.entry_date)} · {x.category}</small></div>
+    <b className={x.entry_type === 'masuk' ? 'in' : 'out'}>{x.entry_type === 'masuk' ? '+' : '-'}{rp(x.amount)}</b></div>) : <div className="empty">Belum ada transaksi.</div>}</div>
+</>)
 
 function Siswa({ me, D, load }) {
   const [q, setQ] = useState(''), [m, setM] = useState(null)
@@ -277,14 +387,14 @@ function Grid({ D, me, load, per, pl, paid, days, daily, cp, periodId }) {
       <div className="row"><h2 className="sp" style={{ margin: 0 }}>Pembayaran harian · {tgl(days[0])} – {tgl(days[4])}</h2>
         {dirty && <><button className="b" disabled={busy} onClick={save}>Simpan {adds.length + rem.length} perubahan</button><button className="b g" disabled={busy} onClick={() => setSel(null)}>Batal</button></>}</div>
       <p className="sub" style={{ fontSize: 13 }}>Centang hari siswa membayar ({rp(daily)} per hari). Kotak di judul kolom menandai semua siswa pada hari itu, kotak "Semua" di baris menandai satu minggu penuh untuk siswa tersebut, dan kotak "Semua" di judul kolom menandai seluruh siswa untuk seluruh minggu. Jangan lupa klik Simpan.</p>
-      <div className="tw"><table>
-        <thead><tr><th>No</th><th>Nama</th>
+      <div className="tw"><table className="gp">
+        <thead><tr><th className="hm">No</th><th className="nm">Nama</th>
           {days.map((d, i) => <th key={d} style={{ textAlign: 'center' }}>{HARI[i]}<br />{+d.slice(8)}<br /><input type="checkbox" style={CB} checked={act.length > 0 && act.every(s => cur.has(key(s, d)))} onChange={() => flip(act.map(s => key(s, d)))} /></th>)}
-          <th style={{ textAlign: 'center' }}>Semua<br />Minggu<br /><input type="checkbox" style={CB} checked={act.length > 0 && act.every(s => days.every(d => cur.has(key(s, d))))} onChange={() => flip(act.flatMap(s => days.map(d => key(s, d))))} /></th><th>Lainnya</th><th>Keterangan</th></tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={r.s.id}><td>{i + 1}</td><td>{r.s.full_name}</td>
+          <th style={{ textAlign: 'center' }}>Semua<br />Minggu<br /><input type="checkbox" style={CB} checked={act.length > 0 && act.every(s => days.every(d => cur.has(key(s, d))))} onChange={() => flip(act.flatMap(s => days.map(d => key(s, d))))} /></th><th className="hm">Lainnya</th><th>Keterangan</th></tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={r.s.id}><td className="hm">{i + 1}</td><td className="nm">{r.s.full_name}</td>
           {days.map(d => <td key={d} style={{ textAlign: 'center' }}><input type="checkbox" style={CB} checked={cur.has(key(r.s, d))} onChange={() => flip([key(r.s, d)])} /></td>)}
           <td style={{ textAlign: 'center' }}><input type="checkbox" style={CB} checked={r.n === days.length} onChange={() => flip(days.map(d => key(r.s, d)))} /></td>
-          <td>{r.other > 0 ? rp(r.other) : ''}</td><td><Tag s={r.st} /></td></tr>)}</tbody></table></div>
+          <td className="hm">{r.other > 0 ? rp(r.other) : ''}</td><td><Tag s={r.st} /></td></tr>)}</tbody></table></div>
       <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Lunas {rows.filter(r => r.st === 'Lunas').length} · Sebagian {rows.filter(r => r.st === 'Sebagian').length} · Belum {rows.filter(r => r.st === 'Belum').length}. Kolom "Lainnya" menampilkan pembayaran dengan nominal selain {rp(daily)} per hari.</p>
     </div>
   )

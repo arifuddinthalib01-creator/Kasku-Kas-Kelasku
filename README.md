@@ -12,3 +12,11 @@
 
 ## Alur pengguna
 Wali Kelas membuka Pengaturan > Undang, mengisi email, nama, dan peran. Orang yang diundang memilih **Daftar** di halaman Masuk dengan email yang sama. Tanpa undangan, akun tidak punya akses ke data apa pun.
+
+## Menambah wali kelas baru (mandiri)
+Wali Kelas baru membuka aplikasi, memilih **Daftar**, lalu mengisi **Kode pendaftaran Wali Kelas** dan data kelasnya di layar "Buat kelas baru". Data setiap kelas terpisah.
+Kode ada di Supabase (SQL Editor): `select value from private.app_config where key='teacher_code';`
+Ganti kode: `update private.app_config set value='KODEBARU' where key='teacher_code';`
+
+---
+© Kasku – Kas Kelasku. Dikembangkan oleh Arifuddin Thalib, S.Pd.
