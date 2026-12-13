@@ -15,8 +15,8 @@ Wali Kelas membuka Pengaturan > Undang, mengisi email, nama, dan peran. Orang ya
 
 ## Menambah wali kelas baru (mandiri)
 Wali Kelas baru membuka aplikasi, memilih **Daftar**, lalu mengisi **Kode pendaftaran Wali Kelas** dan data kelasnya di layar "Buat kelas baru". Data setiap kelas terpisah.
-Kode ada di Supabase (SQL Editor): `select value from private.app_config where key='teacher_code';`
-Ganti kode: `update private.app_config set value='KODEBARU' where key='teacher_code';`
+Pengelola aplikasi melihat menu **Kelola Akun**: kode pendaftaran, tombol **Salin Teks Ajakan** (untuk WhatsApp), daftar semua kelas, ganti kode, dan nonaktifkan/aktifkan kelas.
+Menu ini dari `supabase/migrations/20261213_kelola_akun.sql`. Menambah pengelola: `insert into private.platform_admins select id from auth.users where email='EMAIL';`
 
 ---
 © Kasku – Kas Kelasku. Dikembangkan oleh Arifuddin Thalib, S.Pd.

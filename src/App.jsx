@@ -174,13 +174,14 @@ function Main({ me }) {
     const page = async fn => { let out = [], from = 0; for (;;) { const { data, error } = await fn(from, from + 999); if (error) return { error }; out = out.concat(data); if (data.length < 1000) return { data: out }; from += 1000 } }
     const r = await Promise.all([q('cash_settings').maybeSingle(), q('students').order('seq_no'), page((a, b) => sb.from('payments').select('*').order('paid_on', { ascending: false }).order('id').range(a, b)),
       page((a, b) => sb.from('transactions').select('*').order('tx_date', { ascending: false }).order('id').range(a, b)), q('periods'),
-      page((a, b) => sb.rpc('class_ledger').order('entry_date', { ascending: false }).order('description').order('category').order('entry_type').order('amount').range(a, b)), q('classes').maybeSingle()])
-    const bad = r.find(x => x.error); if (bad) return setErr(bad.error.message)
-    setD({ at: new Date(), set: r[0].data, students: r[1].data, pay: r[2].data, tx: r[3].data, periods: r[4].data, ledger: r[5].data, cls: r[6].data })
+      page((a, b) => sb.rpc('class_ledger').order('entry_date', { ascending: false }).order('description').order('category').order('entry_type').order('amount').range(a, b)), q('classes').maybeSingle(), sb.rpc('is_platform_admin')])
+    const bad = r.slice(0, 7).find(x => x.error); if (bad) return setErr(bad.error.message)
+    setD({ at: new Date(), set: r[0].data, students: r[1].data, pay: r[2].data, tx: r[3].data, periods: r[4].data, ledger: r[5].data, cls: r[6].data, plat: r[7].data === true })
   }, [])
   useEffect(() => { load() }, [load])
   if (err) return <div className="empty">Gagal memuat data: {err}</div>
   if (!D) return <div className="empty">Memuat…</div>
+  if (!D.cls) return <div className="empty">Akses kelas Anda sedang dinonaktifkan oleh pengelola aplikasi.<br /><button className="b g" style={{ marginTop: 12 }} onClick={() => sb.auth.signOut()}>Keluar</button></div>
   if (!D.set) return <div className="empty">Pengaturan kas kelas belum dibuat.</div>
   const pl = makePeriods(D.set.frequency, D.set.school_year), cur = per || pl[0].k
   const pstart = Object.fromEntries(D.periods.map(p => [p.id, p.starts_on]))
@@ -189,8 +190,8 @@ function Main({ me }) {
   const stat = (sid, k) => { if (nc(k)) return 'Libur'; const v = paid(sid, k); return v >= D.set.amount ? 'Lunas' : v > 0 ? 'Sebagian' : 'Belum' }
   const P = { me, D, load, pl, per: cur, setPer, paid, stat, nc, staff, admin, go: setTab }
   const tabs = [['dash', 'Dashboard', 1, 'home', 'Beranda'], ['siswa', 'Data Siswa', admin, 'users', 'Siswa'], ['bayar', 'Pembayaran Kas', staff, 'wallet', 'Kas'], ['buku', 'Buku Kas', 1, 'book', 'Buku'],
-    ['lap', 'Laporan', staff, 'chart', 'Laporan'], ['saya', 'Status Saya', !staff, 'user', 'Saya'], ['set', 'Pengaturan', admin, 'gear', 'Atur']].filter(t => t[2])
-  const View = { dash: Dash, siswa: Siswa, bayar: Bayar, buku: Buku, lap: Lap, saya: Saya, set: Pengaturan }[tab]
+    ['lap', 'Laporan', staff, 'chart', 'Laporan'], ['saya', 'Status Saya', !staff, 'user', 'Saya'], ['set', 'Pengaturan', admin, 'gear', 'Atur'], ['akun', 'Kelola Akun', D.plat, 'share', 'Akun']].filter(t => t[2])
+  const View = { dash: Dash, siswa: Siswa, bayar: Bayar, buku: Buku, lap: Lap, saya: Saya, set: Pengaturan, akun: KelolaAkun }[tab]
   const at = D.at, upd = `${at.getDate()} ${BLN[at.getMonth()]} ${at.getFullYear()}, ${p2(at.getHours())}:${p2(at.getMinutes())}`
   return (
     <div className="app">
@@ -615,5 +616,37 @@ function Pengaturan({ me, D, load }) {
       <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Pengguna yang diundang mendaftar sendiri di halaman Masuk memakai email yang sama.</p></div>
     <div className="card"><h2>Riwayat perubahan</h2><T h={['Waktu', 'Aksi', 'Tabel']} r={au.map(a => [new Date(a.created_at).toLocaleString('id-ID'), a.action, a.table_name])} /></div>
     {m && <Modal title={m.title} fields={m.fields} onSave={m.save} onClose={() => setM(null)} />}
+  </>)
+}
+
+function KelolaAkun({ me }) {
+  const [rows, setRows] = useState(null), [code, setCode] = useState(''), [m, setM] = useState(false), [msg, setMsg] = useState('')
+  const ref = useCallback(async () => {
+    const [a, b] = await Promise.all([sb.rpc('platform_classes'), sb.rpc('platform_code')])
+    if (a.error || b.error) return setMsg((a.error || b.error).message)
+    setRows(a.data); setCode(b.data || '')
+  }, [])
+  useEffect(() => { ref() }, [ref])
+  const ajakan = `Ayo pakai Kasku – Kas Kelasku untuk mencatat kas kelas.\n1. Buka ${location.origin}\n2. Pilih "Daftar akun baru", isi email dan kata sandi\n3. Setelah masuk, isi Kode pendaftaran Wali Kelas: ${code}\n4. Isi nama kelas dan nominal kas, lalu Buat kelas.`
+  const salin = async () => { try { await navigator.clipboard.writeText(ajakan); setMsg('Teks ajakan disalin. Tempel di WhatsApp.') } catch { prompt('Salin teks ini:', ajakan) } }
+  const toggle = async c => {
+    if (!confirm(`${c.active ? 'Nonaktifkan' : 'Aktifkan kembali'} kelas ${c.name} (${c.wali || '-'})?${c.active ? '\nSemua pengguna kelas ini tidak bisa membuka datanya sampai diaktifkan lagi. Data tidak dihapus.' : ''}`)) return
+    const { error } = await sb.rpc('platform_set_class_active', { p_class: c.id, p_active: !c.active })
+    error ? alert(error.message) : ref()
+  }
+  if (!rows) return <div className="empty">{msg || 'Memuat…'}</div>
+  return (<>
+    <h1>Kelola Akun</h1><p className="sub">Bagikan Kasku ke wali kelas lain. Setiap kelas punya data sendiri yang terpisah.</p>
+    <div className="card"><div className="row"><h2 className="sp" style={{ margin: 0 }}>Kode pendaftaran Wali Kelas: <b style={{ color: 'var(--pr)' }}>{code || '(tanpa kode)'}</b></h2>
+      <button className="b g" onClick={() => setM(true)}>Ganti Kode</button><button className="b" onClick={salin}>Salin Teks Ajakan</button></div>
+      <p className="sub" style={{ fontSize: 13, marginTop: 10 }}>Kirim teks ajakan ke wali kelas yang ingin memakai aplikasi. Ganti kode jika kode tersebar ke orang yang tidak diinginkan; kelas yang sudah terdaftar tetap bisa masuk.</p>
+      <p className="out">{msg}</p></div>
+    <div className="card"><h2>Kelas terdaftar ({rows.length})</h2>
+      <T h={['Kelas', 'TA', 'Wali Kelas', 'Pengguna', 'Siswa', 'Terdaftar', 'Status', '']} r={rows.map(c => [c.name, c.school_year,
+        <>{c.wali || '-'}<br /><small style={{ color: 'var(--mu)' }}>{c.wali_email}</small></>, c.users, c.students, tgl(c.created_at.slice(0, 10)),
+        <span className={'tag ' + (c.active ? 'Lunas' : 'Belum')}>{c.active ? 'Aktif' : 'Nonaktif'}</span>,
+        c.id === me.class_id ? '' : <button className={'b s ' + (c.active ? 'd' : 'g')} onClick={() => toggle(c)}>{c.active ? 'Nonaktifkan' : 'Aktifkan'}</button>])} /></div>
+    {m && <Modal title="Ganti Kode Pendaftaran" onClose={() => setM(false)} fields={[{ k: 'code', label: 'Kode baru (min. 4 karakter)', def: code }]}
+      onSave={async v => { const { error } = await sb.rpc('platform_set_code', { p_code: v.code }); if (error) return error.message; setMsg(''); await ref() }} />}
   </>)
 }
