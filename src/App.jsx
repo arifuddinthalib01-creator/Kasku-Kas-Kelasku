@@ -115,6 +115,9 @@ function Login() {
         <button className="btn-main" disabled={busy} onClick={go}><Ic n="login" size={28} />{busy ? 'Memproses…' : reg ? 'Daftar' : 'Masuk'}</button>
         <div className="or"><span>atau</span></div>
         <button className="btn-alt" onClick={() => { setReg(!reg); setMsg('') }}>{reg ? 'Sudah punya akun? Masuk' : 'Daftar akun baru'}</button>
+        {!reg && <div className="demo"><b>Coba akun demo</b> <small>(kata sandi demo1234, data direset tiap 00.00 WITA)</small>
+          <div className="row">{[['walikelas', 'Wali Kelas'], ['bendahara', 'Bendahara'], ['siswa', 'Siswa']].map(([k, l]) =>
+            <button key={k} type="button" className="b g s" onClick={() => { setEmail(k + '.demo@kasku.local'); setPw('demo1234'); setMsg('') }}>{l}</button>)}</div></div>}
         {reg && <p className="hint">Wali Kelas baru: daftar lalu buat kelas Anda. Bendahara dan siswa: gunakan email yang diundang.</p>}
         <div className="copy"><Ic n="info" size={22} /><span>© {new Date().getFullYear()} Kasku – Kas Kelasku<br />Dikembangkan oleh Arifuddin Thalib, S.Pd.</span></div>
       </div></div>
@@ -201,6 +204,7 @@ function Main({ me }) {
         <div className="school" />
       </aside>
       <main>
+        {D.cls.is_demo && <div className="ribbon">Mode Demo · data direset setiap pukul 00.00 WITA</div>}
         <div className="topbar">
           <img className="mlogo" src="/logo.png" alt="Kasku" />
           <div className="upd hm"><Ic n="cal" size={30} /><div><small>Update Terakhir:</small><br /><b>{upd}</b></div></div>

@@ -18,5 +18,8 @@ Wali Kelas baru membuka aplikasi, memilih **Daftar**, lalu mengisi **Kode pendaf
 Pengelola aplikasi melihat menu **Kelola Akun**: kode pendaftaran, tombol **Salin Teks Ajakan** (untuk WhatsApp), daftar semua kelas, ganti kode, dan nonaktifkan/aktifkan kelas.
 Menu ini dari `supabase/migrations/20261213_kelola_akun.sql`. Menambah pengelola: `insert into private.platform_admins select id from auth.users where email='EMAIL';`
 
+## Akun demo
+Halaman Masuk punya tombol **Coba akun demo** (Wali Kelas, Bendahara, Siswa; kata sandi `demo1234`). Semua akun demo ada di kelas "XI Demo" pada project Supabase yang sama, terkunci (tidak bisa ganti sandi/dihapus/mengundang), berkuota, dan direset tiap 00.00 WITA oleh pg_cron (`private.demo_reset()`, hanya menyentuh kelas demo). Lihat `supabase/migrations/20261213_akun_demo.sql`.
+
 ---
 © Kasku – Kas Kelasku. Dikembangkan oleh Arifuddin Thalib, S.Pd.

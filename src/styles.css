@@ -97,3 +97,7 @@ th{background:#e8f1fd;color:var(--nv);font-weight:800;font-size:14px;border-bott
  .row input,.row select{min-width:0;flex:1}
 }
 @media print{.side,.bnav,.topbar,.row,.noprint{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:0}}
+
+.demo{background:var(--wab);border-radius:14px;padding:10px 12px;margin:14px 0 4px;font-size:14px}.demo small{color:var(--mu)}.demo .row{margin:8px 0 0;gap:6px}
+.ribbon{display:inline-block;max-width:calc(100% - 340px);background:var(--wab);color:var(--wa);font-weight:800;border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:14px}
+@media (max-width:860px){.ribbon{display:block;max-width:none;text-align:center}}
